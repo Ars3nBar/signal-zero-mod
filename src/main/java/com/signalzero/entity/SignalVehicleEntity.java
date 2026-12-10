@@ -32,6 +32,7 @@ public class SignalVehicleEntity extends Entity {
     public final int vehicleType;
     private int fuelBurnTimer = 0;
     private int shootCooldown = 0;
+    private float currentSpeed = 0.0f;
 
     public SignalVehicleEntity(EntityType<?> type, World world, float maxSpeed, int maxFuel, int maxSeats, int vehicleType) {
         super(type, world);
@@ -43,12 +44,12 @@ public class SignalVehicleEntity extends Entity {
 
     @Override
     public float getStepHeight() {
-        return 1.1f;
+        return 1.25f;
     }
 
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(FUEL, 5);
+        builder.add(FUEL, 6);
         builder.add(TURRET_YAW, 0.0f);
     }
 
@@ -87,7 +88,7 @@ public class SignalVehicleEntity extends Entity {
 
             if (this.getPassengerList().size() < maxSeats) {
                 player.startRiding(this);
-                player.sendMessage(Text.literal("§6[ТРАНСПОРТ] Топливо: §a" + getFuel() + "/" + maxFuel + " л" + (vehicleType == 4 ? " §7| Башня БТР: ПКМ со снарядом для выстрела" : "")), true);
+                player.sendMessage(Text.literal("§6[ТРАНСПОРТ] Топливо: §a" + getFuel() + "/" + maxFuel + " л §7(Управление: W/S + поворот мыши)"), true);
                 return ActionResult.SUCCESS;
             }
         }
@@ -116,50 +117,58 @@ public class SignalVehicleEntity extends Entity {
         super.tick();
         if (shootCooldown > 0) shootCooldown--;
 
-        if (!this.isOnGround()) {
-            this.setVelocity(this.getVelocity().add(0, -0.08, 0));
-        }
+        double velY = this.isOnGround() ? -0.05 : this.getVelocity().y - 0.08;
 
         Entity driver = this.getFirstPassenger();
         if (driver instanceof LivingEntity living) {
-            this.setYaw(living.getYaw());
+            // Плавный поворот корпуса в сторону взгляда водителя
+            float yawDiff = living.getYaw() - this.getYaw();
+            while (yawDiff > 180) yawDiff -= 360;
+            while (yawDiff < -180) yawDiff += 360;
+            this.setYaw(this.getYaw() + yawDiff * 0.25f);
+
             Entity gunner = this.getPassengerList().size() > 1 ? this.getPassengerList().get(1) : driver;
             if (!this.getWorld().isClient) {
                 this.dataTracker.set(TURRET_YAW, gunner.getYaw());
             }
 
             float forward = living.forwardSpeed;
-            if (forward != 0 && getFuel() > 0) {
-                Vec3d dir = Vec3d.fromPolar(0, this.getYaw()).multiply(forward > 0 ? maxSpeed : -maxSpeed * 0.5);
-                this.setVelocity(dir.x, this.getVelocity().y, dir.z);
+            if (forward > 0.05f && getFuel() > 0) {
+                currentSpeed = Math.min(maxSpeed, currentSpeed + 0.04f);
+            } else if (forward < -0.05f && getFuel() > 0) {
+                currentSpeed = Math.max(-maxSpeed * 0.45f, currentSpeed - 0.04f);
+            } else {
+                currentSpeed *= 0.85f;
+                if (Math.abs(currentSpeed) < 0.01f) currentSpeed = 0f;
+            }
 
-                if (!this.getWorld().isClient) {
-                    fuelBurnTimer++;
-                    int burnRate = (vehicleType == 1) ? 3600 : (vehicleType == 4 ? 1800 : 2400);
-                    if (fuelBurnTimer >= burnRate) {
-                        fuelBurnTimer = 0;
-                        setFuel(getFuel() - 1);
-                        if (getFuel() <= 0 && driver instanceof PlayerEntity p) {
-                            p.sendMessage(Text.literal("§c[ДВИГАТЕЛЬ ЗАГЛОХ] Закончилось топливо!"), true);
-                        }
+            if (Math.abs(currentSpeed) > 0.01f && !this.getWorld().isClient) {
+                fuelBurnTimer++;
+                int burnRate = (vehicleType == 1) ? 3600 : (vehicleType == 4 ? 1800 : 2400);
+                if (fuelBurnTimer >= burnRate) {
+                    fuelBurnTimer = 0;
+                    setFuel(getFuel() - 1);
+                    if (getFuel() <= 0 && driver instanceof PlayerEntity p) {
+                        p.sendMessage(Text.literal("§c[ДВИГАТЕЛЬ ЗАГЛОХ] Закончилось топливо!"), true);
                     }
                 }
-            } else {
-                this.setVelocity(this.getVelocity().x * 0.8, this.getVelocity().y, this.getVelocity().z * 0.8);
             }
         } else {
-            this.setVelocity(this.getVelocity().x * 0.7, this.getVelocity().y, this.getVelocity().z * 0.7);
+            currentSpeed *= 0.75f;
         }
 
+        Vec3d dir = Vec3d.fromPolar(0, this.getYaw()).multiply(currentSpeed);
+        this.setVelocity(dir.x, velY, dir.z);
         this.move(MovementType.SELF, this.getVelocity());
     }
 
     @Override
     protected void updatePassengerPosition(Entity passenger, PositionUpdater positionUpdater) {
         int idx = this.getPassengerList().indexOf(passenger);
-        double offsetX = (idx % 2 == 0) ? -0.5 : 0.5;
-        double offsetZ = (idx / 2) * -1.1 + 0.5;
-        Vec3d rotated = new Vec3d(offsetX, 0.9, offsetZ).rotateY((float) Math.toRadians(-this.getYaw()));
+        double offsetX = (vehicleType == 1) ? 0.0 : ((idx % 2 == 0) ? -0.5 : 0.5);
+        double offsetY = (vehicleType == 1) ? 0.75 : 1.05;
+        double offsetZ = (vehicleType == 1) ? -0.1 : ((idx / 2) * -1.1 + 0.5);
+        Vec3d rotated = new Vec3d(offsetX, offsetY, offsetZ).rotateY((float) Math.toRadians(-this.getYaw()));
         positionUpdater.accept(passenger, this.getX() + rotated.x, this.getY() + rotated.y, this.getZ() + rotated.z);
     }
 
