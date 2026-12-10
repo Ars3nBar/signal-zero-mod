@@ -6,6 +6,8 @@ import com.signalzero.entity.SignalVehicleEntity;
 import com.signalzero.item.ModItems;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.ChestBlockEntity;
+import net.minecraft.block.entity.SignBlockEntity;
+import net.minecraft.block.entity.SignText;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.WrittenBookContentComponent;
 import net.minecraft.item.ItemStack;
@@ -17,13 +19,21 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Heightmap;
 
 import java.util.List;
-import java.util.Random;
 
 public class StructureGenerator {
 
+    public static int getSafeSurfaceY(ServerWorld world, int x, int z) {
+        world.getChunk(x >> 4, z >> 4); // Принудительно прогружаем чанк, чтобы не вернуло Y = -64
+        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y < 60) {
+            y = world.getSeaLevel() + 1;
+        }
+        return y;
+    }
+
     public static BlockPos buildMainBase(ServerWorld world, BlockPos spawn) {
         BlockPos base = spawn.add(14, 0, 14);
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
+        int y = getSafeSurfaceY(world, base.getX(), base.getZ());
         base = new BlockPos(base.getX(), y, base.getZ());
 
         // Фундамент 17x17 и очистка площадки
@@ -50,31 +60,66 @@ public class StructureGenerator {
             }
         }
 
-        // Крыша и мачта связи
+        // Крыша с ограждением и радиовышкой
         for (int x = -7; x <= 7; x++) {
-            for (int z = -7; z <= 7; z++) world.setBlockState(base.add(x, 6, z), Blocks.SMOOTH_STONE_SLAB.getDefaultState());
+            for (int z = -7; z <= 7; z++) {
+                world.setBlockState(base.add(x, 6, z), Blocks.SMOOTH_STONE_SLAB.getDefaultState());
+                if (Math.abs(x) == 7 || Math.abs(z) == 7) {
+                    world.setBlockState(base.add(x, 7, z), Blocks.IRON_BARS.getDefaultState());
+                }
+            }
         }
-        for (int dy = 6; dy <= 20; dy++) world.setBlockState(base.add(6, dy, 6), Blocks.IRON_BARS.getDefaultState());
-        world.setBlockState(base.add(6, 21, 6), Blocks.REDSTONE_BLOCK.getDefaultState());
+        for (int dy = 6; dy <= 22; dy++) world.setBlockState(base.add(6, dy, 6), Blocks.IRON_BARS.getDefaultState());
+        world.setBlockState(base.add(6, 23, 6), Blocks.REDSTONE_BLOCK.getDefaultState());
 
-        // Вход и лампы
+        // Вход и наружные фонари
         world.setBlockState(base.add(0, 1, -7), Blocks.AIR.getDefaultState());
         world.setBlockState(base.add(0, 2, -7), Blocks.AIR.getDefaultState());
+        world.setBlockState(base.add(-2, 3, -8), Blocks.LANTERN.getDefaultState());
+        world.setBlockState(base.add(2, 3, -8), Blocks.LANTERN.getDefaultState());
+
+        // Потолочные лампы
         world.setBlockState(base.add(-4, 5, -4), Blocks.REDSTONE_LAMP.getDefaultState());
         world.setBlockState(base.add(-4, 6, -4), Blocks.REDSTONE_BLOCK.getDefaultState());
         world.setBlockState(base.add(4, 5, 4), Blocks.REDSTONE_LAMP.getDefaultState());
         world.setBlockState(base.add(4, 6, 4), Blocks.REDSTONE_BLOCK.getDefaultState());
+        world.setBlockState(base.add(0, 5, 0), Blocks.SEA_LANTERN.getDefaultState());
 
-        // Оборудование станции: Дизель-Генератор, Крекинг-Котёл и Главный Сервер
-        world.setBlockState(base.add(-4, 1, 5), ModBlocks.BASE_GENERATOR.getDefaultState());
-        world.setBlockState(base.add(-2, 1, 5), ModBlocks.CRACKING_BOILER.getDefaultState());
+        // Живой интерьер: ковёр, картографический стол, бочки и стеллажи
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                world.setBlockState(base.add(x, 1, z), Blocks.GRAY_CARPET.getDefaultState());
+            }
+        }
+        world.setBlockState(base.add(0, 1, 0), Blocks.CARTOGRAPHY_TABLE.getDefaultState());
+        world.setBlockState(base.add(-6, 1, -2), Blocks.BARREL.getDefaultState());
+        world.setBlockState(base.add(-6, 2, -2), Blocks.BARREL.getDefaultState());
+        world.setBlockState(base.add(-6, 1, 0), Blocks.BOOKSHELF.getDefaultState());
+        world.setBlockState(base.add(-6, 2, 0), Blocks.BOOKSHELF.getDefaultState());
+        world.setBlockState(base.add(-6, 1, 2), Blocks.SMITHING_TABLE.getDefaultState());
+
+        // Оборудование станции + таблички
+        BlockPos genPos = base.add(-4, 1, 5);
+        world.setBlockState(genPos, ModBlocks.BASE_GENERATOR.getDefaultState());
+        world.setBlockState(genPos.up(), Blocks.IRON_BARS.getDefaultState());
+        placeSign(world, genPos.south(), "ДИЗЕЛЬ-ГЕНЕРАТОР", "ПКМ: ВКЛ / ВЫКЛ", "Канистра: Залить");
+
+        BlockPos boilerPos = base.add(-2, 1, 5);
+        world.setBlockState(boilerPos, ModBlocks.CRACKING_BOILER.getDefaultState());
+        world.setBlockState(boilerPos.up(), Blocks.LIGHTNING_ROD.getDefaultState());
+        placeSign(world, boilerPos.south(), "КРЕКИНГ-КОТЁЛ", "Уголь + Металл", "+ Пустая канистра");
+
         BlockPos serverPos = base.add(0, 1, 5);
         world.setBlockState(serverPos, ModBlocks.MAIN_SERVER.getDefaultState());
+        world.setBlockState(serverPos.up(), Blocks.BEACON.getDefaultState());
+        placeSign(world, serverPos.south(), "ГЛАВНЫЙ СЕРВЕР", "Статус 10 тарелок", "и Инвертор Частот");
 
-        // Жилой уголок
+        // Жилой уголок для компании
         world.setBlockState(base.add(5, 1, -5), Blocks.RED_BED.getDefaultState());
+        world.setBlockState(base.add(5, 1, -3), Blocks.BLUE_BED.getDefaultState());
         world.setBlockState(base.add(5, 1, 5), Blocks.CRAFTING_TABLE.getDefaultState());
         world.setBlockState(base.add(4, 1, 5), Blocks.FURNACE.getDefaultState());
+        world.setBlockState(base.add(6, 1, 2), Blocks.CAULDRON.getDefaultState());
 
         // Стартовый сундук (Журнал, Навигатор, 2 канистры = 10 л топлива + 10 л в баке = 20 л)
         BlockPos chestPos = base.add(2, 1, 5);
@@ -89,69 +134,26 @@ public class StructureGenerator {
             chest.setStack(6, new ItemStack(Items.TORCH, 32));
         }
 
-        // Разведывательный мотоцикл у входа на базу
+        // Разведывательный мотоцикл на площадке перед входом
         SignalVehicleEntity moto = ModEntities.MOTORCYCLE.create(world);
         if (moto != null) {
             moto.refreshPositionAndAngles(base.getX() - 4.0, base.getY() + 1.0, base.getZ() - 10.0, 0, 0);
-            moto.setFuel(6);
+            moto.setFuel(8);
             world.spawnEntity(moto);
         }
 
         return serverPos;
     }
 
-    public static BlockPos buildSatellitePlatform(ServerWorld world, BlockPos center, int index, Random rnd) {
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ());
-        BlockPos p = new BlockPos(center.getX(), y, center.getZ());
-
-        // Полуразрушенная малая база-платформа 11x11 (у каждой разный стиль разрушений)
-        for (int x = -5; x <= 5; x++) {
-            for (int z = -5; z <= 5; z++) {
-                world.setBlockState(p.add(x, 0, z), Blocks.STONE_BRICKS.getDefaultState());
-                for (int dy = 1; dy <= 5; dy++) world.setBlockState(p.add(x, dy, z), Blocks.AIR.getDefaultState());
-
-                if (Math.abs(x) == 5 || Math.abs(z) == 5) {
-                    for (int dy = 1; dy <= 4; dy++) {
-                        if ((x + z + dy + index) % 4 != 0) {
-                            world.setBlockState(p.add(x, dy, z), Blocks.CRACKED_STONE_BRICKS.getDefaultState());
-                        }
-                    }
-                }
-                if ((x + z + index) % 3 != 0) {
-                    world.setBlockState(p.add(x, 5, z), Blocks.SMOOTH_STONE_SLAB.getDefaultState());
-                }
-            }
+    private static void placeSign(ServerWorld world, BlockPos pos, String l1, String l2, String l3) {
+        world.setBlockState(pos, Blocks.OAK_SIGN.getDefaultState());
+        if (world.getBlockEntity(pos) instanceof SignBlockEntity sign) {
+            SignText text = new SignText()
+                    .withMessage(0, Text.literal(l1))
+                    .withMessage(1, Text.literal(l2))
+                    .withMessage(2, Text.literal(l3));
+            sign.setText(text, true);
         }
-        world.setBlockState(p.add(0, 1, -5), Blocks.AIR.getDefaultState());
-        world.setBlockState(p.add(0, 2, -5), Blocks.AIR.getDefaultState());
-
-        // Опора и чаша спутниковой тарелки на крыше
-        for (int dy = 6; dy <= 10; dy++) world.setBlockState(p.add(0, dy, 0), Blocks.IRON_BLOCK.getDefaultState());
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                int rim = (Math.abs(dx) == 2 || Math.abs(dz) == 2) ? 12 : 11;
-                world.setBlockState(p.add(dx, rim, dz), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState());
-            }
-        }
-        world.setBlockState(p.add(0, 13, 0), Blocks.LIGHTNING_ROD.getDefaultState());
-
-        // Пульт запуска внутри платформы + красный индикатор сверху
-        BlockPos terminalPos = p.add(0, 1, 3);
-        world.setBlockState(terminalPos, ModBlocks.DISH_TERMINAL.getDefaultState());
-        world.setBlockState(terminalPos.up(), Blocks.REDSTONE_BLOCK.getDefaultState());
-
-        // Прячем 4 силовых предохранителя по ящикам внутри руин этой платформы
-        BlockPos[] lootSpots = {p.add(-3, 1, -3), p.add(3, 1, -3), p.add(-3, 1, 3), p.add(3, 1, 3)};
-        for (int i = 0; i < 4; i++) {
-            world.setBlockState(lootSpots[i], Blocks.CHEST.getDefaultState());
-            if (world.getBlockEntity(lootSpots[i]) instanceof ChestBlockEntity chest) {
-                chest.setStack(0, new ItemStack(ModItems.FUSE, 1));
-                if (i == 0 && rnd.nextBoolean()) chest.setStack(1, new ItemStack(ModItems.FUEL_CANISTER));
-                if (i == 1) chest.setStack(1, new ItemStack(Items.BREAD, 6));
-            }
-        }
-
-        return terminalPos;
     }
 
     private static ItemStack createStartJournal() {
