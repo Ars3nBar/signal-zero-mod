@@ -15,7 +15,7 @@ public class ModBlocks {
             new GeneratorBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(4.0f).luminance(state -> 12)));
 
     public static final Block CRACKING_BOILER = registerBlock("cracking_boiler",
-            new CrackingBoilerBlock(AbstractBlock.Settings.copy(Blocks.BLAST_FURNACE).strength(3.5f)));
+            new CrackingBoilerBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(3.5f)));
 
     public static final Block FUEL_PUDDLE = registerBlock("fuel_puddle",
             new FuelPuddleBlock(AbstractBlock.Settings.copy(Blocks.BLACK_CARPET).noCollision().breakInstantly()));
