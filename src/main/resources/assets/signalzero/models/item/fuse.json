@@ -1,0 +1,49 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "cap": "minecraft:block/copper_block",
+    "glass": "minecraft:block/glass",
+    "core": "minecraft:block/gold_block",
+    "particle": "minecraft:block/copper_block"
+  },
+  "elements": [
+    {
+      "from": [6, 2, 6],
+      "to": [10, 5, 10],
+      "faces": {
+        "north": {"texture": "#cap"}, "south": {"texture": "#cap"},
+        "east": {"texture": "#cap"}, "west": {"texture": "#cap"},
+        "up": {"texture": "#cap"}, "down": {"texture": "#cap"}
+      }
+    },
+    {
+      "from": [6.5, 5, 6.5],
+      "to": [9.5, 11, 9.5],
+      "faces": {
+        "north": {"texture": "#glass"}, "south": {"texture": "#glass"},
+        "east": {"texture": "#glass"}, "west": {"texture": "#glass"}
+      }
+    },
+    {
+      "from": [7.5, 5, 7.5],
+      "to": [8.5, 11, 8.5],
+      "faces": {
+        "north": {"texture": "#core"}, "south": {"texture": "#core"},
+        "east": {"texture": "#core"}, "west": {"texture": "#core"}
+      }
+    },
+    {
+      "from": [6, 11, 6],
+      "to": [10, 14, 10],
+      "faces": {
+        "north": {"texture": "#cap"}, "south": {"texture": "#cap"},
+        "east": {"texture": "#cap"}, "west": {"texture": "#cap"},
+        "up": {"texture": "#cap"}, "down": {"texture": "#cap"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [25, -35, 20], "scale": [1.0, 1.0, 1.0]},
+    "firstperson_righthand": {"rotation": [0, 0, 15], "translation": [2, 2, 0], "scale": [0.7, 0.7, 0.7]}
+  }
+}
