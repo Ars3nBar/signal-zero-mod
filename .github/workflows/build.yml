@@ -1,0 +1,112 @@
+name: Build & Auto-Release Signal Zero
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Generate Auto-Changelog
+        run: |
+          python3 - << 'EOF'
+          import subprocess, os
+
+          try:
+              commit_msg = subprocess.check_output(['git', 'log', '-1', '--pretty=%B']).decode('utf-8').strip()
+          except Exception:
+              commit_msg = "Сборка бета-версии Сигнал-0"
+
+          try:
+              diff_files = subprocess.check_output(['git', 'diff', '--name-status', 'HEAD~1', 'HEAD']).decode('utf-8').strip().splitlines()
+          except Exception:
+              diff_files = []
+
+          count = len(diff_files)
+          scale = "КРУПНОЕ ОБНОВЛЕНИЕ" if count >= 6 else ("СРЕДНЕЕ ОБНОВЛЕНИЕ" if count >= 2 else "МЕЛКИЙ ПАТЧ")
+
+          changes = []
+          for line in diff_files:
+              parts = line.split('\t')
+              if len(parts) < 2:
+                  continue
+              status, path = parts[0], parts[1]
+              act = "Добавлен" if status.startswith('A') else ("Удалён" if status.startswith('D') else "Изменён")
+              changes.append(f"- **{act}** `{os.path.basename(path)}`")
+
+          if not changes:
+              changes.append("- Первичная сборка бета-версии Сигнал-0.")
+
+          body = f"### Масштаб релиза: {scale}\n**Комментарий:** {commit_msg}\n\n#### Изменения ({count} файл.):\n" + "\n".join(changes)
+          with open("RELEASE_NOTES.md", "w", encoding="utf-8") as f:
+              f.write(body)
+          EOF
+
+      - name: Generate Mod Icon
+        run: |
+          python3 - << 'EOF'
+          import zlib, struct, os
+
+          os.makedirs('src/main/resources/assets/signalzero', exist_ok=True)
+          w, h = 128, 128
+          raw = bytearray()
+          for y in range(h):
+              raw.append(0)
+              for x in range(w):
+                  dx, dy = x - 64, y - 64
+                  dist2 = dx*dx + dy*dy
+                  if x < 4 or x >= 124 or y < 4 or y >= 124:
+                      raw.extend([230, 140, 20, 255])
+                  elif 600 <= dist2 <= 900 or 1600 <= dist2 <= 1900:
+                      raw.extend([240, 170, 30, 255])
+                  elif 59 <= x <= 68 and 25 <= y <= 103:
+                      raw.extend([255, 60, 40, 255])
+                  else:
+                      raw.extend([14, 18, 24, 255])
+
+          def chunk(tag, data):
+              return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+
+          ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(bytes(raw))) + chunk(b'IEND', b'')
+          with open('src/main/resources/assets/signalzero/icon.png', 'wb') as f:
+              f.write(png)
+          EOF
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - name: Build Mod
+        run: gradle build
+
+      - name: Upload Mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-zero-mod-jar
+          path: build/libs/*.jar
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Сигнал-0 Beta (v1.0.${{ github.run_number }})"
+          body_path: RELEASE_NOTES.md
+          files: build/libs/signal-zero-*.jar
