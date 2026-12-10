@@ -29,7 +29,7 @@ public class SignalVehicleEntity extends Entity {
     public final float maxSpeed;
     public final int maxFuel;
     public final int maxSeats;
-    public final int vehicleType; // 1-Мото, 2-Хаммер, 3-КамАЗ, 4-БТР
+    public final int vehicleType;
     private int fuelBurnTimer = 0;
     private int shootCooldown = 0;
 
@@ -39,7 +39,11 @@ public class SignalVehicleEntity extends Entity {
         this.maxFuel = maxFuel;
         this.maxSeats = maxSeats;
         this.vehicleType = vehicleType;
-        this.setStepHeight(1.1f);
+    }
+
+    @Override
+    public float getStepHeight() {
+        return 1.1f;
     }
 
     @Override
