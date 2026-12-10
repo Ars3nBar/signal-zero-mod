@@ -18,7 +18,7 @@ public class ModBlocks {
             new CrackingBoilerBlock(AbstractBlock.Settings.copy(Blocks.BLAST_FURNACE).strength(3.5f)));
 
     public static final Block FUEL_PUDDLE = registerBlock("fuel_puddle",
-            new FuelPuddleBlock(AbstractBlock.Settings.copy(Blocks.CARPET).noCollision().breakInstantly()));
+            new FuelPuddleBlock(AbstractBlock.Settings.copy(Blocks.BLACK_CARPET).noCollision().breakInstantly()));
 
     public static final Block DISH_TERMINAL = registerBlock("dish_terminal",
             new DishTerminalBlock(AbstractBlock.Settings.copy(Blocks.NETHERITE_BLOCK).strength(-1.0f, 3600000.0f).luminance(state -> 10)));
