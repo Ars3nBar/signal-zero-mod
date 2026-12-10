@@ -1,0 +1,23 @@
+{
+  "itemGroup.signalzero.main": "Сигнал-0: Протокол Затмения",
+  "item.signalzero.fuel_canister": "Канистра с топливом (5 л)",
+  "item.signalzero.empty_canister": "Пустая канистра",
+  "item.signalzero.fuse": "Силовой предохранитель",
+  "item.signalzero.btr_ammo": "30-мм бронебойный снаряд БТР",
+  "item.signalzero.navigator": "Карта-навигатор сектора",
+  "item.signalzero.frequency_inverter": "Инвертор Частот",
+  "item.signalzero.secret_order": "Засекреченный Приказ №0",
+  "block.signalzero.base_generator": "Дизель-генератор базы",
+  "block.signalzero.cracking_boiler": "Крекинг-котёл (варка топлива)",
+  "block.signalzero.fuel_puddle": "Разлитое топливо",
+  "block.signalzero.dish_terminal": "Пульт управления тарелкой",
+  "block.signalzero.main_server": "Главный Сервер «Маяк-12»",
+  "entity.signalzero.motorcycle": "Разведывательный мотоцикл",
+  "entity.signalzero.hummer": "Внедорожник Hummer H1",
+  "entity.signalzero.kamaz": "Бронегрузовик КамАЗ Тайфун-К",
+  "entity.signalzero.btr": "БТР-82А (с боевым модулем)",
+  "entity.signalzero.mimic": "Двойник Периметра",
+  "entity.signalzero.freq_stalker": "Страж Частот",
+  "entity.signalzero.perimeter_shadow": "Тень Периметра",
+  "entity.signalzero.final_entity": "Сущность Затмения"
+}
