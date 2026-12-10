@@ -13,15 +13,13 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.RawFilteredPair;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
 
 import java.util.List;
 
 public class DisasterGenerator {
 
-    // 1. Разбитый транспортный самолёт «Борт-404» + Внедорожник Hummer H1
     public static void buildCrashedPlane(ServerWorld world, BlockPos center) {
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ());
+        int y = StructureGenerator.getSafeSurfaceY(world, center.getX(), center.getZ());
         BlockPos p = new BlockPos(center.getX(), y, center.getZ());
 
         for (int z = -18; z <= 18; z++) {
@@ -54,9 +52,8 @@ public class DisasterGenerator {
         }
     }
 
-    // 2. Заброшенная заправка «Горизонт» + Бронегрузовик КамАЗ Тайфун-К
     public static void buildGasStation(ServerWorld world, BlockPos center) {
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ());
+        int y = StructureGenerator.getSafeSurfaceY(world, center.getX(), center.getZ());
         BlockPos g = new BlockPos(center.getX(), y, center.getZ());
 
         for (int x = -8; x <= 8; x++) {
@@ -87,9 +84,8 @@ public class DisasterGenerator {
         }
     }
 
-    // 3. Подземный командный бункер «Альфа» + БТР-82А со стрельбой
     public static void buildAlphaBunker(ServerWorld world, BlockPos center) {
-        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ());
+        int y = StructureGenerator.getSafeSurfaceY(world, center.getX(), center.getZ());
         BlockPos b = new BlockPos(center.getX(), y, center.getZ());
 
         for (int x = -10; x <= 10; x++) {
@@ -125,7 +121,6 @@ public class DisasterGenerator {
         }
     }
 
-    // 4. Единственный Огромный Секретный Бункер «Ковчег-0» (Секретная концовка №2)
     public static BlockPos buildSecretArkBunker(ServerWorld world, BlockPos center) {
         BlockPos ark = new BlockPos(center.getX(), 25, center.getZ());
 
@@ -140,7 +135,6 @@ public class DisasterGenerator {
                 }
             }
         }
-        // Освещение и жилые блоки внутри огромного бункера
         for (int x = -12; x <= 12; x += 6) {
             for (int z = -12; z <= 12; z += 6) {
                 world.setBlockState(ark.add(x, 7, z), Blocks.SEA_LANTERN.getDefaultState());
@@ -150,7 +144,6 @@ public class DisasterGenerator {
         world.setBlockState(ark.add(-12, 1, 2), Blocks.RED_BED.getDefaultState());
         world.setBlockState(ark.add(-12, 1, -2), Blocks.RED_BED.getDefaultState());
 
-        // Сундук с припасами и Засекреченным Приказом №0
         BlockPos mainChest = ark.add(0, 1, 0);
         world.setBlockState(mainChest, Blocks.CHEST.getDefaultState());
         if (world.getBlockEntity(mainChest) instanceof ChestBlockEntity chest) {
@@ -160,8 +153,7 @@ public class DisasterGenerator {
             chest.setStack(3, new ItemStack(Items.DIAMOND_BLOCK, 8));
         }
 
-        // Шахта-лестница с поверхности до бункера
-        int topY = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ark.getX(), ark.getZ() - 15);
+        int topY = StructureGenerator.getSafeSurfaceY(world, ark.getX(), ark.getZ() - 15);
         for (int y = ark.getY() + 1; y <= topY; y++) {
             world.setBlockState(new BlockPos(ark.getX(), y, ark.getZ() - 15), Blocks.LADDER.getDefaultState());
         }
