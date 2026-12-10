@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "signalzero:block/fuel_puddle" }
+  }
+}
