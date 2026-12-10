@@ -24,7 +24,6 @@ public class SignalWorldHandler {
             ServerWorld world = player.getServerWorld();
             SignalState state = SignalState.getServerState(world);
 
-            // Если сюжет закончен и включено автоудаление/блокировка мира — не пускаем обратно
             if (state.gameEnded && state.autoDeleteWorld) {
                 player.networkHandler.disconnect(Text.literal("§c§l[СИГНАЛ ПОТЕРЯН]\n§7Сектор «Маяк-12» уничтожен или запечатан. Создайте новый мир."));
                 return;
@@ -34,23 +33,23 @@ public class SignalWorldHandler {
                 state.worldInitialized = true;
                 BlockPos pPos = player.getBlockPos();
 
-                // 1. Строим главную базу «Маяк-12»
+                // 1. Главная база «Маяк-12»
                 BlockPos serverPos = StructureGenerator.buildMainBase(world, pPos);
                 state.basePos = serverPos;
 
-                // 2. Строим разрушенные локации и секретный огромный бункер «Ковчег-0»
+                // 2. Разрушенные локации и секретный огромный бункер «Ковчег-0»
                 DisasterGenerator.buildCrashedPlane(world, pPos.add(420, 0, -350));
                 DisasterGenerator.buildGasStation(world, pPos.add(-380, 0, -410));
                 DisasterGenerator.buildAlphaBunker(world, pPos.add(520, 0, 480));
                 state.secretBunkerPos = DisasterGenerator.buildSecretArkBunker(world, pPos.add(-850, 0, 790));
 
-                // 3. Строим 10 малых баз со спутниковыми тарелками по периметру (от 600 до 2200 блоков)
+                // 3. 10 малых баз со спутниковыми тарелками строго на поверхности
                 for (int i = 0; i < 10; i++) {
                     double angle = (2 * Math.PI / 10.0) * i;
                     double radius = 650.0 + (i * 165.0);
                     int dx = pPos.getX() + (int) (Math.cos(angle) * radius);
                     int dz = pPos.getZ() + (int) (Math.sin(angle) * radius);
-                    BlockPos dishTerm = StructureGenerator.buildSatellitePlatform(world, new BlockPos(dx, 64, dz), i, RANDOM);
+                    BlockPos dishTerm = SatelliteGenerator.buildSatellitePlatform(world, new BlockPos(dx, 64, dz), i, RANDOM);
                     state.dishPositions.add(dishTerm);
                 }
                 state.markDirty();
@@ -68,7 +67,7 @@ public class SignalWorldHandler {
         SignalState state = SignalState.getServerState(world);
         if (state.gameEnded) return;
 
-        // 1. Расход топлива генератора: 5 литров за 1 игровой день (24 000 тиков = 1 литр каждые 4800 тиков / 4 мин)
+        // Расход топлива генератора: 5 л в день (1 л каждые 4 минуты)
         if (state.generatorOn && state.generatorFuel > 0) {
             state.fuelTickCounter++;
             if (state.fuelTickCounter >= 4800) {
@@ -85,7 +84,7 @@ public class SignalWorldHandler {
             }
         }
 
-        // 2. Ночной рейд монстров, если наступила ночь, а генератор выключен или пуст
+        // Ночной рейд монстров при выключенном или пустом генераторе
         long timeOfDay = world.getTimeOfDay() % 24000;
         boolean isNight = timeOfDay >= 13000 && timeOfDay <= 23000;
 
@@ -94,7 +93,7 @@ public class SignalWorldHandler {
             if (raidTickTimer == 1) {
                 broadcast(world, "§4§l[СИРЕНА РЕЙДА] НОЧЬ БЕЗ ГЕНЕРАТОРА! МОНСТРЫ ШТУРМУЮТ БАЗУ!");
             }
-            if (raidTickTimer % 300 == 0) { // Каждые 15 секунд спавн волны рейдеров
+            if (raidTickTimer % 300 == 0) {
                 ServerPlayerEntity target = world.getPlayers().get(RANDOM.nextInt(world.getPlayers().size()));
                 world.playSound(null, target.getBlockPos(), SoundEvents.EVENT_RAID_HORN.value(), SoundCategory.HOSTILE, 1.5f, 0.7f);
 
