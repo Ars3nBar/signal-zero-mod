@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "signalzero",
+  "version": "${version}",
+  "name": "Сигнал-0: Протокол Затмения",
+  "description": "Сюжетный хоррор-выживач: поддерживай генератор топливом, гоняй на БТР и грузовиках и активируй 10 спутниковых тарелок.",
+  "authors": [
+    "Operator"
+  ],
+  "license": "MIT",
+  "icon": "assets/signalzero/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.signalzero.SignalZeroMod"
+    ],
+    "client": [
+      "com.signalzero.SignalZeroClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
